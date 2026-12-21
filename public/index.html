@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Rare, a quiet workspace for ideas and conversations.">
+<meta name="theme-color" content="#161b1b">
+<title>Rare — Make space for ideas</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <div id="overlay" class="overlay" hidden></div>
+  <aside class="sidebar" id="sidebar" aria-label="Conversation navigation">
+    <div class="sidebar-top">
+      <a class="brand" href="/" aria-label="Rare home"><img src="/favicon.svg" alt="" width="36" height="36"><span>rare<span class="brand-dot">.</span></span></a>
+      <button class="icon-button close-nav" id="close-nav" aria-label="Close navigation">×</button>
+    </div>
+    <button class="new-chat" id="new-chat"><span class="plus">+</span> New conversation</button>
+    <label class="search-label"><span aria-hidden="true">⌕</span><input id="history-search" placeholder="Find a conversation" type="search" aria-label="Find a conversation"></label>
+    <div class="section-label"><span>YOUR CONVERSATIONS</span><span id="chat-count"></span></div>
+    <div id="history" class="history"></div>
+    <div class="sidebar-bottom">
+      <div class="privacy-note"><span class="privacy-icon" aria-hidden="true">◇</span><div><strong>Your space</strong><small>History stays on this device.</small></div></div>
+      <button id="theme-toggle" class="minor-button"><span aria-hidden="true">◐</span> <span id="theme-label">Light appearance</span></button>
+      <button id="settings" class="minor-button"><span aria-hidden="true">⚙︎</span> Workspace access</button>
+    </div>
+  </aside>
+  <main class="workspace">
+    <header class="topbar">
+      <div class="topbar-left"><button class="icon-button open-nav" id="open-nav" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button><div><p class="eyebrow">RARE / WORKSPACE</p><h1 id="title">New conversation</h1></div></div>
+      <button id="status" class="status-pill"><span class="status-dot" aria-hidden="true"></span><span id="status-label">Checking connection…</span></button>
+    </header>
+    <div class="conversation-area" id="conversation-area">
+      <section class="welcome" id="welcome">
+        <div class="orbit-art" aria-hidden="true"><span></span><span></span><span></span><img src="/favicon.svg" alt="" width="66" height="66"></div>
+        <p class="eyebrow accent">A LITTLE MORE CURIOUS.</p>
+        <h2>Make space<br>for <em>ideas.</em></h2>
+        <p class="intro">A quiet place to think out loud, explore a question, and make your next idea something real.</p>
+        <div class="suggestions" aria-label="Conversation suggestions">
+          <button class="starter" data-prompt="Help me turn a rough idea into a practical action plan."><span class="starter-icon">↗</span><span><strong>Make a plan</strong><small>Turn ideas into next steps</small></span><span class="starter-arrow">→</span></button>
+          <button class="starter" data-prompt="Explain a complex topic to me in simple terms. Ask me which topic."><span class="starter-icon">◎</span><span><strong>Learn something</strong><small>Explore a new concept</small></span><span class="starter-arrow">→</span></button>
+          <button class="starter" data-prompt="Help me brainstorm a few creative approaches to a problem."><span class="starter-icon">✳︎</span><span><strong>Find inspiration</strong><small>Try a different perspective</small></span><span class="starter-arrow">→</span></button>
+          <button class="starter" data-prompt="Help me write clean, maintainable code. Ask about the problem first."><span class="starter-icon">⌘</span><span><strong>Build something</strong><small>Get unstuck on a task</small></span><span class="starter-arrow">→</span></button>
+        </div>
+      </section>
+      <section class="messages" id="messages" aria-live="polite" aria-label="Conversation" hidden></section>
+    </div>
+    <div class="composer-area">
+      <p class="composer-alert" id="composer-alert" role="status" hidden></p>
+      <form id="composer" class="composer">
+        <label for="prompt" class="sr-only">Your message</label>
+        <textarea id="prompt" placeholder="Ask anything, or start with an idea…" rows="2" maxlength="8000"></textarea>
+        <div class="composer-footer"><span class="composer-hint"><span aria-hidden="true">✧</span> A curious mind is a good place to start.</span><button id="send" type="submit" class="send-button"><span id="send-label">Send</span><span aria-hidden="true" class="send-arrow">↑</span></button></div>
+      </form>
+      <p class="disclaimer">AI may make mistakes. Review important details. Messages are sent to the configured provider when you submit.</p>
+    </div>
+  </main>
+</div>
+<dialog id="access-dialog">
+  <form method="dialog" class="dialog-card" id="access-form">
+    <div class="dialog-heading"><div><p class="eyebrow accent">WORKSPACE</p><h2>Connect to Rare</h2></div><button type="button" id="close-dialog" class="icon-button" aria-label="Close access settings">×</button></div>
+    <p id="access-detail"></p>
+    <label for="access-code">Workspace access code</label>
+    <input type="password" id="access-code" autocomplete="off" placeholder="Enter your access code">
+    <p class="small">Your code is kept in memory for this page only, never saved to chat history.</p>
+    <button class="primary-button" value="save" type="submit">Save access code</button>
+  </form>
+</dialog>
+</body>
+</html>
