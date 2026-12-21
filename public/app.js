@@ -7,6 +7,21 @@ const storage = {
 const stored = storage.get('rare-chats-v1', []);
 let chats = Array.isArray(stored) ? stored.filter(c => c && typeof c.id === 'string' && typeof c.title === 'string' && Array.isArray(c.messages) && c.messages.every(m => m && ['user','assistant'].includes(m.role) && typeof m.content === 'string')) : [];
 let activeId = null, accessCode = '', controller = null, provider = {configured: false}, providerChecked = false, providerUnavailable = false, checking = false;
+// Only an unsent draft and its conversation identifier are kept in this tab.
+const draftKey = 'rare-unsent-draft-v1';
+let savedDraft = null;
+try {
+  const draft = JSON.parse(sessionStorage.getItem(draftKey));
+  if (draft && typeof draft.prompt === 'string' && draft.prompt.length <= 8000) savedDraft = draft;
+} catch {}
+if (savedDraft && chats.some(c => c.id === savedDraft.chatId)) activeId = savedDraft.chatId;
+function rememberDraft() {
+  try {
+    const prompt = $('prompt').value;
+    if (prompt) sessionStorage.setItem(draftKey, JSON.stringify({chatId: activeId, prompt}));
+    else sessionStorage.removeItem(draftKey);
+  } catch {}
+}
 const active = () => chats.find(c => c.id === activeId);
 const text = (tag, value, className) => { const el = document.createElement(tag); el.textContent = value; if (className) el.className = className; return el; };
 const notify = message => { $('composer-alert').textContent = message || ''; $('composer-alert').hidden = !message; };
@@ -28,12 +43,12 @@ function renderHistory() {
     const row = document.createElement('div'); row.className = 'history-row' + (chat.id === activeId ? ' active' : '');
     const link = text('button', chat.title, 'history-link'); link.type = 'button'; link.title = chat.title;
     if (chat.id === activeId) link.setAttribute('aria-current', 'page');
-    link.addEventListener('click', () => { if(controller) return; activeId = chat.id; $('prompt').value=''; notify(''); render(); showSidebar(false); });
+    link.addEventListener('click', () => { if(controller) return; if(activeId !== chat.id){ activeId = chat.id; $('prompt').value=''; rememberDraft(); } notify(''); render(); adjustPrompt(); updateSend(); showSidebar(false); });
     const remove = text('button', '×', 'delete-chat'); remove.type = 'button'; remove.setAttribute('aria-label', 'Delete '+chat.title);
     remove.addEventListener('click', () => {
       if (controller) return;
       if (!window.confirm('Delete this conversation from this device?')) return;
-      chats=chats.filter(c=>c.id!==chat.id); if(activeId===chat.id) activeId=null; save(); render();
+      chats=chats.filter(c=>c.id!==chat.id); if(activeId===chat.id){ activeId=null; $('prompt').value=''; rememberDraft(); adjustPrompt(); updateSend(); } save(); render();
     });
     row.append(link, remove); $('history').append(row);
   }
@@ -101,7 +116,7 @@ function adjustPrompt(){
   $('prompt').style.height='auto';
   $('prompt').style.height=Math.min($('prompt').scrollHeight,180)+'px';
 }
-$('prompt').addEventListener('input',()=>{ adjustPrompt(); updateSend(); });
+$('prompt').addEventListener('input',()=>{ adjustPrompt(); updateSend(); rememberDraft(); });
 $('prompt').addEventListener('keydown',event=>{
   if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault(); if(!$('send').disabled) $('composer').requestSubmit();}
 });
@@ -111,7 +126,7 @@ $('composer').addEventListener('submit',async event=>{
   const prompt=$('prompt').value.trim();
   if(!prompt)return;
   if(!providerChecked){notify('Checking the AI provider. Please try again shortly.'); return;}
-  if(providerUnavailable){notify('The backend is waking up. Your draft is safe; retry shortly.');checkProvider();return;}
+  if(providerUnavailable){notify('The backend is waking up. Your draft remains here; retry shortly.');checkProvider();return;}
   if(!provider.configured){notify('The AI provider is not configured. Your message has not been sent.');return;}
   if(!accessCode){notify('Enter your workspace access code before sending.');settings();return;}
   let chat=active();
@@ -123,18 +138,21 @@ $('composer').addEventListener('submit',async event=>{
     const response=await fetch(apiBase+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json','X-Rare-Access-Code':accessCode},body:JSON.stringify({messages:contextMessages(chat.messages)}),signal:controller.signal});
     const data=await response.json().catch(()=>({error:'The backend is temporarily unavailable. Please retry.'}));
     if(!response.ok){if(response.status===401){accessCode='';refreshStatus();}throw new Error(data.error || 'Unable to send message.');}
+    if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('The backend returned an empty reply. Please retry.');
     chat.messages.push({role:'assistant',content:data.reply});
     save();
+    rememberDraft();
   }catch(error){
     chat.messages.pop();
     if(!chat.messages.length){chats=chats.filter(c=>c.id!==originalId);activeId=null;}
     $('prompt').value=prompt;
+    rememberDraft();
     notify(error.name==='AbortError'?'Request stopped. Your draft was restored.':error.message+' Your draft was restored.');
   }finally{controller=null;adjustPrompt();updateSend();render();$('prompt').focus();}
 });
-$('new-chat').addEventListener('click',()=>{ if(controller)return; activeId=null;$('prompt').value='';notify('');render();showSidebar(false);adjustPrompt();updateSend();$('prompt').focus();});
+$('new-chat').addEventListener('click',()=>{ if(controller)return; activeId=null;$('prompt').value='';rememberDraft();notify('');render();showSidebar(false);adjustPrompt();updateSend();$('prompt').focus();});
 $('history-search').addEventListener('input',renderHistory);
-for(const button of document.querySelectorAll('.starter')) button.addEventListener('click',()=>{$('prompt').value=button.dataset.prompt;adjustPrompt();updateSend();$('prompt').focus();});
+for(const button of document.querySelectorAll('.starter')) button.addEventListener('click',()=>{$('prompt').value=button.dataset.prompt;adjustPrompt();updateSend();rememberDraft();$('prompt').focus();});
 $('open-nav').addEventListener('click',()=>showSidebar(true));
 $('close-nav').addEventListener('click',()=>{showSidebar(false);$('open-nav').focus();});
 $('overlay').addEventListener('click',()=>showSidebar(false));
@@ -146,4 +164,5 @@ $('access-form').addEventListener('submit',event=>{event.preventDefault();access
 function setTheme(theme){document.documentElement.dataset.theme=theme;$('theme-label').textContent=theme==='dark'?'Light appearance':'Dark appearance';storage.set('rare-theme',theme);}
 setTheme(storage.get('rare-theme','dark')==='light'?'light':'dark');
 $('theme-toggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
-render(); updateSend(); checkProvider();
+if (savedDraft) $('prompt').value = savedDraft.prompt;
+render(); adjustPrompt(); updateSend(); checkProvider();

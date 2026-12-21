@@ -1,0 +1,223 @@
+{
+  "metadata": {
+    "run_utc": "2026-12-21T08:12:57.558486+00:00",
+    "ref": "d81ef4d651ffc5e033868fe93d8d12325a31ebee",
+    "asset_sha256": {
+      "/": "64016ff8dc34a9ef9c5f3f476683d4aaeeaae6e771360740baac182914d4d8c1",
+      "/app.js": "9092bca7445a591729df6c7d897d4db7192926d79e35b71ba2380524a292c0d4",
+      "/styles.css": "17dfb835d56c991adf89f6f3ede625272ee95f6bf26a4051ce911f8543241a87",
+      "/favicon.svg": "75fb8f9325d2ae2363dc0d18d9c96848c049461a3d65ef62dc434405a9192c17"
+    },
+    "chromium": "158.0.8127.0",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.16",
+    "repetitions": 5,
+    "seed": 20261221,
+    "viewport": [
+      390,
+      844
+    ],
+    "mock_profiles_seconds": {
+      "warm": 0.0,
+      "gateway_502": 1.4,
+      "connection_timeout": 2.4
+    },
+    "network": "all Playwright routes intercepted; no live provider",
+    "document_retry_seconds": 0.35,
+    "timeout_abort_seconds": 0.5
+  },
+  "groups": [
+    {
+      "profile": "warm",
+      "arm": "cohosted",
+      "trials": 5,
+      "successful": 5,
+      "draft_retained": 5,
+      "draft_before_ready": 0,
+      "composer_ms": {
+        "n": 5,
+        "median": 461,
+        "min": 296,
+        "max": 690
+      },
+      "api_ready_ms": {
+        "n": 5,
+        "median": 201,
+        "min": 148,
+        "max": 531
+      },
+      "ui_ready_ms": {
+        "n": 5,
+        "median": 467,
+        "min": 307,
+        "max": 710
+      },
+      "mock_chat_ms": {
+        "n": 5,
+        "median": 1145,
+        "min": 731,
+        "max": 2355
+      }
+    },
+    {
+      "profile": "warm",
+      "arm": "split",
+      "trials": 5,
+      "successful": 5,
+      "draft_retained": 5,
+      "draft_before_ready": 0,
+      "composer_ms": {
+        "n": 5,
+        "median": 466,
+        "min": 392,
+        "max": 1127
+      },
+      "api_ready_ms": {
+        "n": 5,
+        "median": 319,
+        "min": 155,
+        "max": 463
+      },
+      "ui_ready_ms": {
+        "n": 5,
+        "median": 471,
+        "min": 400,
+        "max": 1136
+      },
+      "mock_chat_ms": {
+        "n": 5,
+        "median": 1243,
+        "min": 891,
+        "max": 3538
+      }
+    },
+    {
+      "profile": "gateway_502",
+      "arm": "cohosted",
+      "trials": 5,
+      "successful": 5,
+      "draft_retained": 5,
+      "draft_before_ready": 1,
+      "composer_ms": {
+        "n": 5,
+        "median": 2190,
+        "min": 1707,
+        "max": 2591
+      },
+      "api_ready_ms": {
+        "n": 5,
+        "median": 1985,
+        "min": 1645,
+        "max": 2301
+      },
+      "ui_ready_ms": {
+        "n": 5,
+        "median": 2200,
+        "min": 1711,
+        "max": 2616
+      },
+      "mock_chat_ms": {
+        "n": 5,
+        "median": 3312,
+        "min": 2201,
+        "max": 3353
+      }
+    },
+    {
+      "profile": "gateway_502",
+      "arm": "split",
+      "trials": 5,
+      "successful": 5,
+      "draft_retained": 5,
+      "draft_before_ready": 5,
+      "composer_ms": {
+        "n": 5,
+        "median": 368,
+        "min": 251,
+        "max": 885
+      },
+      "api_ready_ms": {
+        "n": 5,
+        "median": 3354,
+        "min": 3252,
+        "max": 3597
+      },
+      "ui_ready_ms": {
+        "n": 5,
+        "median": 3395,
+        "min": 3264,
+        "max": 3637
+      },
+      "mock_chat_ms": {
+        "n": 5,
+        "median": 4203,
+        "min": 3687,
+        "max": 4626
+      }
+    },
+    {
+      "profile": "connection_timeout",
+      "arm": "cohosted",
+      "trials": 5,
+      "successful": 5,
+      "draft_retained": 5,
+      "draft_before_ready": 0,
+      "composer_ms": {
+        "n": 5,
+        "median": 3565,
+        "min": 3359,
+        "max": 3825
+      },
+      "api_ready_ms": {
+        "n": 5,
+        "median": 3274,
+        "min": 3111,
+        "max": 3540
+      },
+      "ui_ready_ms": {
+        "n": 5,
+        "median": 3573,
+        "min": 3367,
+        "max": 3838
+      },
+      "mock_chat_ms": {
+        "n": 5,
+        "median": 4109,
+        "min": 3889,
+        "max": 4606
+      }
+    },
+    {
+      "profile": "connection_timeout",
+      "arm": "split",
+      "trials": 5,
+      "successful": 5,
+      "draft_retained": 5,
+      "draft_before_ready": 5,
+      "composer_ms": {
+        "n": 5,
+        "median": 575,
+        "min": 213,
+        "max": 1188
+      },
+      "api_ready_ms": {
+        "n": 5,
+        "median": 3970,
+        "min": 3694,
+        "max": 4181
+      },
+      "ui_ready_ms": {
+        "n": 5,
+        "median": 3991,
+        "min": 3720,
+        "max": 4247
+      },
+      "mock_chat_ms": {
+        "n": 5,
+        "median": 4814,
+        "min": 4205,
+        "max": 5246
+      }
+    }
+  ]
+}
