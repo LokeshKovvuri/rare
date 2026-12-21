@@ -38,7 +38,7 @@
         <div class="orbit-art" aria-hidden="true"><span></span><span></span><span></span><img src="/favicon.svg" alt="" width="66" height="66"></div>
         <p class="eyebrow accent">A LITTLE MORE CURIOUS.</p>
         <h2>Make space<br>for <em>ideas.</em></h2>
-        <p class="intro">A quiet place to think out loud, explore a question, and make your next idea something real.</p>
+        <p class="intro">A quiet place to think out loud, explore a question, and make your next idea something real.</p><button id="local-welcome" type="button" class="local-welcome">Try no-key AI on this device <span aria-hidden="true">↗</span></button>
         <div class="suggestions" aria-label="Conversation suggestions">
           <button class="starter" data-prompt="Help me turn a rough idea into a practical action plan."><span class="starter-icon">↗</span><span><strong>Make a plan</strong><small>Turn ideas into next steps</small></span><span class="starter-arrow">→</span></button>
           <button class="starter" data-prompt="Explain a complex topic to me in simple terms. Ask me which topic."><span class="starter-icon">◎</span><span><strong>Learn something</strong><small>Explore a new concept</small></span><span class="starter-arrow">→</span></button>
@@ -53,21 +53,33 @@
       <form id="composer" class="composer">
         <label for="prompt" class="sr-only">Your message</label>
         <textarea id="prompt" placeholder="Ask anything, or start with an idea…" rows="2" maxlength="8000"></textarea>
-        <div class="composer-footer"><span class="composer-hint"><span aria-hidden="true">✧</span> A curious mind is a good place to start.</span><button id="send" type="submit" class="send-button"><span id="send-label">Send</span><span aria-hidden="true" class="send-arrow">↑</span></button></div>
+        <div class="composer-footer"><button id="mode-toggle" class="mode-toggle" type="button">Server AI · switch to local</button><button id="send" type="submit" class="send-button"><span id="send-label">Send</span><span aria-hidden="true" class="send-arrow">↑</span></button></div>
       </form>
-      <p class="disclaimer">AI may make mistakes. Review important details. Messages are sent to the configured provider when you submit.</p>
+      <p id="mode-disclaimer" class="disclaimer">AI may make mistakes. Review important details. Messages are sent to the configured provider when you submit.</p>
     </div>
   </main>
 </div>
 <dialog id="access-dialog">
   <form method="dialog" class="dialog-card" id="access-form">
-    <div class="dialog-heading"><div><p class="eyebrow accent">WORKSPACE</p><h2>Connect to Rare</h2></div><button type="button" id="close-dialog" class="icon-button" aria-label="Close access settings">×</button></div>
+    <div class="dialog-heading"><div><p class="eyebrow accent">WORKSPACE</p><h2>Server AI access</h2></div><button type="button" id="close-dialog" class="icon-button" aria-label="Close access settings">×</button></div>
     <p id="access-detail"></p>
     <label for="access-code">Workspace access code</label>
-    <input type="password" id="access-code" autocomplete="off" placeholder="Enter your access code">
+    <input type="password" id="access-code" autocomplete="off" placeholder="Enter your access code" maxlength="256">
     <p class="small">Your code is kept in memory for this page only, never saved to chat history.</p>
-    <button class="primary-button" value="save" type="submit">Save access code</button>
+    <p id="access-error" class="error-detail" role="alert" hidden></p><button id="refresh-provider" class="secondary-button" type="button">Refresh server status</button><button class="primary-button" value="save" type="submit">Verify access code</button>
   </form>
+</dialog>
+<dialog id="local-dialog">
+  <div class="dialog-card">
+    <div class="dialog-heading"><div><p class="eyebrow accent">ON-DEVICE · NO API KEY</p><h2>Use local AI</h2></div><button type="button" id="close-local" class="icon-button" aria-label="Cancel local model">×</button></div>
+    <p>Download the open-source SmolLM2-135M-Instruct model and run it in your browser. No account or paid API is required. The first download is approximately 165 MB, from Hugging Face and this website; it can use mobile data, so prefer Wi-Fi. No download happens until you enable it. Prompts stay on this device in local mode.</p>
+    <p class="small">This very small, English-language model has limited reasoning and can give confidently incorrect answers. Verify important information. It generates short answers. It cannot browse the web or access tools. Older browsers and low-memory phones may fail; you can cancel or switch back to server AI.</p>
+    <p class="small"><a href="https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct" target="_blank" rel="noopener noreferrer">Model card and Apache-2.0 license</a> · <a href="/vendor/transformers-LICENSE.txt" target="_blank" rel="noopener">Runtime license</a></p>
+    <p id="local-progress-text" class="small" role="status" hidden></p><progress id="local-progress" max="100" hidden></progress>
+    <p id="local-error" class="error-detail" role="alert" hidden></p>
+    <button id="enable-local" type="button" class="primary-button">Download &amp; enable local AI</button>
+    <button id="cancel-local" type="button" class="secondary-button">Cancel</button>
+  </div>
 </dialog>
 </body>
 </html>

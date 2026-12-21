@@ -18,7 +18,7 @@ with sync_playwright() as p:
     page.goto(os.environ.get("RARE_STATIC_URL","http://127.0.0.1:4180"))
     page.get_by_role("button",name="Make a plan").click()
     assert page.locator("#prompt").input_value().startswith("Help me")
-    page.get_by_text("Backend waking up",exact=True).wait_for(timeout=15000)
+    page.get_by_text("Backend unavailable",exact=True).wait_for(timeout=15000)
     assert page.locator("body").evaluate("b=>b.scrollWidth<=innerWidth")
     # An explicit user retry rechecks the backend and retains the draft.
     page.get_by_role("button",name="Send").click()

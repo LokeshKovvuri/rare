@@ -7,6 +7,16 @@ import { resolve, dirname } from 'node:path';
 const staticOrigin = 'https://rare-ai-app.onrender.com';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), 'public');
 const files = new Map([['/', ['index.html', 'text/html; charset=utf-8']], ['/app.js', ['app.js', 'text/javascript; charset=utf-8']], ['/styles.css', ['styles.css', 'text/css; charset=utf-8']], ['/favicon.svg', ['favicon.svg', 'image/svg+xml']]]);
+const vendorFiles = [
+  ['transformers.min.js','text/javascript; charset=utf-8'],
+  ['ort-wasm-simd-threaded.jsep.mjs','text/javascript; charset=utf-8'],
+  ['ort-wasm-simd-threaded.jsep.wasm','application/wasm'],
+  ['transformers-LICENSE.txt','text/plain; charset=utf-8'],
+  ['onnxruntime-LICENSE.txt','text/plain; charset=utf-8'],
+  ['onnxruntime-THIRD-PARTY.txt','text/plain; charset=utf-8'],
+];
+files.set('/local-worker.js',['local-worker.js','text/javascript; charset=utf-8']);
+for(const [name,type] of vendorFiles)files.set('/vendor/'+name,['vendor/'+name,type]);
 const hash = str => createHash('sha256').update(str).digest();
 function send(res, code, data) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -22,7 +32,7 @@ export function createApp(env = process.env, request = fetch) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     const url = new URL(req.url, 'http://localhost');
     try {
       const origin = req.headers.origin;
@@ -40,7 +50,7 @@ export function createApp(env = process.env, request = fetch) {
       }
       if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { status: 'ok' });
       if (req.method === 'GET' && url.pathname === '/api/status') return send(res, 200, { configured: ready, model: ready ? model : null, accessCodeRequired: ready });
-      if (req.method === 'POST' && url.pathname === '/api/chat') {
+      if (req.method === 'POST' && ['/api/chat','/api/access/verify'].includes(url.pathname)) {
         if (!ready) return send(res, 503, { error: 'The AI provider is not configured. A server administrator must configure the model, API key and access code.' });
         if (req.headers.origin) {
           let origin;
@@ -48,14 +58,16 @@ export function createApp(env = process.env, request = fetch) {
           if (origin.host !== req.headers.host && origin.origin !== staticOrigin) return send(res, 403, { error: 'Origin not allowed.' });
         }
         const supplied = req.headers['x-rare-access-code'];
-        if (typeof supplied !== 'string' || !timingSafeEqual(hash(supplied), hash(access))) return send(res, 401, { error: 'Enter your workspace access code to connect.' });
-        if (!req.headers['content-type']?.startsWith('application/json')) return send(res, 415, { error: 'Expected JSON.' });
+        const authorized = typeof supplied === 'string' && timingSafeEqual(hash(supplied), hash(access));
         const ip = req.socket.remoteAddress || 'unknown';
         const now = Date.now();
         for (const [address, entry] of limits) if (entry.until < now) limits.delete(address);
         const limit = limits.get(ip) || { count: 0, until: now + 60_000 };
         if (limit.count >= 15) return send(res, 429, { error: 'Too many requests. Please wait a minute.' });
         limit.count++; limits.set(ip, limit);
+        if (!authorized) return send(res, 401, { error: 'Incorrect workspace access code. Check it and try again.' });
+        if (url.pathname === '/api/access/verify') return send(res,200,{verified:true});
+        if (!req.headers['content-type']?.startsWith('application/json')) return send(res, 415, { error: 'Expected JSON.' });
         let body = '';
         req.setEncoding('utf8');
         for await (const chunk of req) {

@@ -31,10 +31,12 @@ with sync_playwright() as p:
     page.reload()
     page.get_by_role("button",name="Access code required").wait_for()
     assert prompt.input_value()==draft
+    page.route("**/api/access/verify",lambda route:route.fulfill(json={"verified":True}))
     def authorize():
         page.get_by_role("button",name="Access code required").click()
         page.get_by_label("Workspace access code",exact=True).fill("fixture-access-code")
-        page.get_by_role("button",name="Save access code").click()
+        page.get_by_role("button",name="Verify access code").click()
+        page.get_by_text("Access verified",exact=True).wait_for()
     authorize()
     state={"failure":True}
     def chat(route):
@@ -44,7 +46,7 @@ with sync_playwright() as p:
             route.fulfill(json={"reply":"Fixture only -- no actual AI"})
     page.route("**/api/chat",chat)
     page.get_by_role("button",name="Send").click()
-    page.get_by_text("The backend returned an empty reply. Please retry. Your draft was restored.").wait_for()
+    page.get_by_text("AI returned an empty reply. Please retry. Your draft was restored.").wait_for()
     assert prompt.input_value()==draft
     assert "fixture-access-code" not in page.evaluate("JSON.stringify(sessionStorage)")
     assert "fixture-access-code" not in page.evaluate("JSON.stringify(localStorage)")
