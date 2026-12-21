@@ -67,3 +67,25 @@ test('cross-origin paid chat requests are rejected',async()=>{
     assert.equal(response.status,403);
   });
 });
+
+test('owned static frontend can preflight and use protected API, no other site is allowed',async()=>{
+  let calls=0;
+  const origin='https://rare-ai-app.onrender.com';
+  await withApp(configured,async()=>{calls++;return Response.json({choices:[{message:{content:'Static frontend response'}}]});},async base=>{
+    const preflight=await fetch(base+'/api/chat',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-rare-access-code'}});
+    assert.equal(preflight.status,204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'),origin);
+    const status=await fetch(base+'/api/status',{headers:{Origin:origin}});
+    assert.equal(status.headers.get('access-control-allow-origin'),origin);
+    const untrusted=await fetch(base+'/api/chat',{method:'OPTIONS',headers:{Origin:'https://evil.example'}});
+    assert.equal(untrusted.headers.get('access-control-allow-origin'),null);
+    const post=code=>fetch(base+'/api/chat',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Rare-Access-Code':code},body:JSON.stringify({messages})});
+    assert.equal((await post('incorrect')).status,401);
+    assert.equal(calls,0);
+    const result=await post(configured.RARE_ACCESS_CODE);
+    assert.equal(result.status,200);
+    assert.equal(result.headers.get('access-control-allow-origin'),origin);
+    assert.equal((await result.json()).reply,'Static frontend response');
+    assert.equal(calls,1);
+  });
+});

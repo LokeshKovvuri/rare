@@ -1,11 +1,12 @@
 const $ = id => document.getElementById(id);
+const apiBase = document.querySelector('meta[name=rare-api-base]')?.content || '';
 const storage = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } }
 };
 const stored = storage.get('rare-chats-v1', []);
 let chats = Array.isArray(stored) ? stored.filter(c => c && typeof c.id === 'string' && typeof c.title === 'string' && Array.isArray(c.messages) && c.messages.every(m => m && ['user','assistant'].includes(m.role) && typeof m.content === 'string')) : [];
-let activeId = null, accessCode = '', controller = null, provider = {configured: false}, providerChecked = false;
+let activeId = null, accessCode = '', controller = null, provider = {configured: false}, providerChecked = false, providerUnavailable = false, checking = false;
 const active = () => chats.find(c => c.id === activeId);
 const text = (tag, value, className) => { const el = document.createElement(tag); el.textContent = value; if (className) el.className = className; return el; };
 const notify = message => { $('composer-alert').textContent = message || ''; $('composer-alert').hidden = !message; };
@@ -59,16 +60,27 @@ function renderMessages() {
 function render() { setTitle(); renderHistory(); renderMessages(); }
 function refreshStatus() {
   $('status').classList.toggle('connected',provider.configured && !!accessCode);
-  $('status-label').textContent=!providerChecked?'Checking connection…':!provider.configured?'AI not configured':!accessCode?'Access code required':'Provider available';
-  $('access-detail').textContent=!provider.configured?'The server administrator needs to configure the AI provider before Rare can answer messages.': 'This workspace uses '+provider.model+'. Enter the access code supplied by your workspace administrator.';
+  $('status-label').textContent=!providerChecked?'Checking connection…':providerUnavailable?'Backend waking up':!provider.configured?'AI not configured':!accessCode?'Access code required':'Provider available';
+  $('access-detail').textContent=providerUnavailable?'The free backend is starting. Close and reopen this panel to retry.':!provider.configured?'The server administrator needs to configure the AI provider before Rare can answer messages.': 'This workspace uses '+provider.model+'. Enter the access code supplied by your workspace administrator.';
   $('access-code').disabled=!provider.configured;
   $('access-form').querySelector('.primary-button').disabled=!provider.configured;
 }
 async function checkProvider(){
-  try { const response=await fetch('/api/status',{cache:'no-store'}); if(response.ok) provider=await response.json(); }catch{}
-  providerChecked=true; refreshStatus();
+  if(checking)return;
+  checking=true; providerChecked=false; providerUnavailable=false; refreshStatus();
+  try {
+    for(let attempt=0;attempt<2;attempt++){
+      try {
+        const response=await fetch(apiBase+'/api/status',{cache:'no-store',signal:AbortSignal.timeout(45000)});
+        if(response.ok){const data=await response.json(); if(typeof data.configured==='boolean'){provider=data; providerUnavailable=false; return;}}
+      }catch{}
+      providerUnavailable=true;
+      if(attempt===0)await new Promise(resolve=>setTimeout(resolve,3000));
+    }
+    provider={configured:false};
+  }finally{checking=false;providerChecked=true;refreshStatus();}
 }
-function settings(){ refreshStatus(); $('access-code').value=accessCode; if(!$('access-dialog').open) $('access-dialog').showModal(); }
+function settings(){ if(providerUnavailable)checkProvider(); refreshStatus(); $('access-code').value=accessCode; if(!$('access-dialog').open) $('access-dialog').showModal(); }
 function contextMessages(messages) {
   const selected = [];
   for (const message of messages.slice(-30).reverse()) {
@@ -99,6 +111,7 @@ $('composer').addEventListener('submit',async event=>{
   const prompt=$('prompt').value.trim();
   if(!prompt)return;
   if(!providerChecked){notify('Checking the AI provider. Please try again shortly.'); return;}
+  if(providerUnavailable){notify('The backend is waking up. Your draft is safe; retry shortly.');checkProvider();return;}
   if(!provider.configured){notify('The AI provider is not configured. Your message has not been sent.');return;}
   if(!accessCode){notify('Enter your workspace access code before sending.');settings();return;}
   let chat=active();
@@ -107,8 +120,8 @@ $('composer').addEventListener('submit',async event=>{
   const originalId=chat.id;
   $('prompt').value=''; adjustPrompt(); notify(''); controller=new AbortController(); updateSend(); render();
   try {
-    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','X-Rare-Access-Code':accessCode},body:JSON.stringify({messages:contextMessages(chat.messages)}),signal:controller.signal});
-    const data=await response.json();
+    const response=await fetch(apiBase+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json','X-Rare-Access-Code':accessCode},body:JSON.stringify({messages:contextMessages(chat.messages)}),signal:controller.signal});
+    const data=await response.json().catch(()=>({error:'The backend is temporarily unavailable. Please retry.'}));
     if(!response.ok){if(response.status===401){accessCode='';refreshStatus();}throw new Error(data.error || 'Unable to send message.');}
     chat.messages.push({role:'assistant',content:data.reply});
     save();

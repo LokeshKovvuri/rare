@@ -6,3 +6,8 @@ services:
     buildCommand: npm ci && npm test && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
+  - type: web
+    name: rare-ai-app
+    runtime: static
+    buildCommand: npm ci && npm test && npm run build:static
+    staticPublishPath: dist
