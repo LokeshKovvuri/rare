@@ -41,3 +41,8 @@ RARE_CHROMIUM_PATH=/path/to/chromium python tests/responsive_smoke.py
 ```
 
 It exercises 320, 390, 768, 1024 and 1440 px views, mobile navigation, theme changes, workspace access, explicitly labeled mocked chat results and local history persistence. Live provider integration requires externally configured credentials and is not covered by the fixture test.
+
+### Free CDN frontend (recommended on Render)
+Use the static site at https://rare-ai-app.onrender.com for the fast-loading interface. The separate Node API remains at https://rare-ai.onrender.com. The CDN frontend loads independently of free backend cold starts, safely retries status checks, and shows backend availability without sending a prompt. No provider keys are bundled into the frontend; the API requires the same workspace access code when configured. The original Node site remains available. Both origins keep their own browser-local chat history.
+
+Static-site build: `npm run build:static`; publish directory: `dist`.

@@ -4,6 +4,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 
+const staticOrigin = 'https://rare-ai-app.onrender.com';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), 'public');
 const files = new Map([['/', ['index.html', 'text/html; charset=utf-8']], ['/app.js', ['app.js', 'text/javascript; charset=utf-8']], ['/styles.css', ['styles.css', 'text/css; charset=utf-8']], ['/favicon.svg', ['favicon.svg', 'image/svg+xml']]]);
 const hash = str => createHash('sha256').update(str).digest();
@@ -24,6 +25,19 @@ export function createApp(env = process.env, request = fetch) {
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'");
     const url = new URL(req.url, 'http://localhost');
     try {
+      const origin = req.headers.origin;
+      // Only the owned static frontend may make cross-origin API requests.
+      if (url.pathname.startsWith('/api/') && origin === staticOrigin) {
+        res.setHeader('Access-Control-Allow-Origin', staticOrigin);
+        res.setHeader('Vary', 'Origin');
+        if (req.method === 'OPTIONS') {
+          res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+          res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Rare-Access-Code');
+          res.setHeader('Access-Control-Max-Age', '600');
+          res.writeHead(204);
+          return res.end();
+        }
+      }
       if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { status: 'ok' });
       if (req.method === 'GET' && url.pathname === '/api/status') return send(res, 200, { configured: ready, model: ready ? model : null, accessCodeRequired: ready });
       if (req.method === 'POST' && url.pathname === '/api/chat') {
@@ -31,7 +45,7 @@ export function createApp(env = process.env, request = fetch) {
         if (req.headers.origin) {
           let origin;
           try { origin = new URL(req.headers.origin); } catch { return send(res, 403, { error: 'Origin not allowed.' }); }
-          if (origin.host !== req.headers.host) return send(res, 403, { error: 'Origin not allowed.' });
+          if (origin.host !== req.headers.host && origin.origin !== staticOrigin) return send(res, 403, { error: 'Origin not allowed.' });
         }
         const supplied = req.headers['x-rare-access-code'];
         if (typeof supplied !== 'string' || !timingSafeEqual(hash(supplied), hash(access))) return send(res, 401, { error: 'Enter your workspace access code to connect.' });
