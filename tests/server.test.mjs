@@ -89,3 +89,19 @@ test('owned static frontend can preflight and use protected API, no other site i
     assert.equal(calls,1);
   });
 });
+
+test('workspace verification never calls the provider and rejects incorrect access',async()=>{
+  let calls=0;
+  await withApp(configured,async()=>{calls++;throw Error('Unexpected upstream request');},async base=>{
+    const verify=code=>fetch(base+'/api/access/verify',{method:'POST',headers:{'X-Rare-Access-Code':code,Origin:'https://rare-ai-app.onrender.com'}});
+    assert.equal((await verify('wrong')).status,401);
+    const valid=await verify(configured.RARE_ACCESS_CODE);
+    assert.equal(valid.status,200);
+    assert.deepEqual(await valid.json(),{verified:true});
+    assert.equal(valid.headers.get('access-control-allow-origin'),'https://rare-ai-app.onrender.com');
+    assert.equal(calls,0);
+    for(let i=0;i<13;i++)await verify('wrong');
+    assert.equal((await verify('wrong')).status,429);
+    assert.equal(calls,0);
+  });
+});

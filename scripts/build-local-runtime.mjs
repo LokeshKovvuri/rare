@@ -1,0 +1,10 @@
+import { mkdir, copyFile, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
+const src = 'node_modules/@huggingface/transformers';
+const dest = 'public/vendor';
+await rm(dest,{recursive:true,force:true});
+await mkdir(dest,{recursive:true});
+for(const file of ['transformers.min.js','ort-wasm-simd-threaded.jsep.mjs','ort-wasm-simd-threaded.jsep.wasm']) await copyFile(resolve(src,'dist',file),resolve(dest,file));
+await copyFile(resolve(src,'LICENSE'),resolve(dest,'transformers-LICENSE.txt'));
+for(const file of ['onnxruntime-LICENSE.txt','onnxruntime-THIRD-PARTY.txt'])await copyFile(resolve('licenses',file),resolve(dest,file));
+console.log('Pinned browser model runtime copied; no model weights downloaded during build.');
